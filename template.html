@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QCM</title>
+<style>
+:root{--bg:#eef1f6;--card:#fff;--ink:#172033;--mute:#5b667c;--line:#c9d1de;--acc:#2946b8;--ok:#13734a;--okb:#dff3e8;--no:#b3261e;--nob:#fbe5e3;color-scheme:light dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111725;--card:#1a2234;--ink:#e8ecf5;--mute:#a4aec4;--line:#35405a;--acc:#93a8ff;--ok:#6fd6a3;--okb:#133a2a;--no:#ff9a92;--nob:#45201f}}
+:root[data-theme="dark"]{--bg:#111725;--card:#1a2234;--ink:#e8ecf5;--mute:#a4aec4;--line:#35405a;--acc:#93a8ff;--ok:#6fd6a3;--okb:#133a2a;--no:#ff9a92;--nob:#45201f}
+*{box-sizing:border-box}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 70px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{position:sticky;top:env(safe-area-inset-top,0px);background:var(--card);border-bottom:2px solid var(--acc);padding:10px 16px;z-index:2}
+header div{max-width:720px;margin:auto;display:flex;justify-content:space-between;gap:12px;align-items:center}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--card);z-index:10}
+main{max-width:720px;margin:auto;padding:16px}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px}
+h1{font-size:1.4rem}h2{font-size:1rem;margin:0 0 12px}
+label{display:flex;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;margin-bottom:6px;cursor:pointer}
+input{accent-color:var(--acc);margin-top:5px;flex:none}
+label.good{background:var(--okb);border-color:var(--ok)}
+label.bad{background:var(--nob);border-color:var(--no)}
+label small{margin-left:auto;white-space:nowrap;align-self:center;font-weight:600}
+button{font:inherit;background:var(--acc);color:var(--card);border:0;border-radius:6px;padding:8px 18px;cursor:pointer;margin-top:6px}
+button:disabled{opacity:.4;cursor:default}
+.res{margin:10px 0 0;font-weight:600}.res span{display:block;font-weight:400;color:var(--mute)}
+.note{color:var(--mute)}
+</style>
+</head>
+<body>
+<header><div><strong id="score"></strong><button id="reset" style="margin:0">Recommencer</button></div></header>
+<main>
+<h1>__TITLE__</h1>
+<p class="note">Une ou plusieurs bonnes réponses par question. Points proportionnels aux bonnes réponses cochées (3 sur 4 attendues = 3/4). Une seule mauvaise réponse : 0 à la question. Le corrigé n’est pas officiel : il est généré par une IA locale et peut contenir des erreurs.</p>
+<div id="quiz"></div>
+</main>
+<script>
+const Q=__DATA__;
+const L="ABCDEFGH",res={},quiz=document.getElementById("quiz");
+function score(){const v=Object.values(res);document.getElementById("score").textContent=`Score : ${+v.reduce((a,b)=>a+b,0).toFixed(2)}/${Q.length} (${v.length} validées)`}
+function build(){
+for(const k in res)delete res[k];quiz.innerHTML="";
+Q.forEach(([q,c,good,why,doubt],i)=>{
+const s=document.createElement("section");
+s.innerHTML=`<h2>${i+1}. ${q}${doubt?' <span class="note">(à vérifier)</span>':''}</h2>`+c.map((t,j)=>`<label><input type="checkbox" value="${L[j]}"><span><b>${L[j]}.</b> ${t}</span></label>`).join("")+`<button disabled>Valider</button><p class="res" aria-live="polite"></p>`;
+const boxes=[...s.querySelectorAll("input")],b=s.querySelector("button");
+s.onchange=()=>b.disabled=!boxes.some(x=>x.checked);
+b.onclick=()=>{
+const pick=boxes.filter(x=>x.checked).map(x=>x.value).join("");
+const bad=[...pick].some(x=>!good.includes(x));res[i]=bad?0:pick.length/good.length;
+boxes.forEach(x=>{x.disabled=true;const right=good.includes(x.value),l=x.parentNode;
+if(right||x.checked){l.className=right?"good":"bad";l.insertAdjacentHTML("beforeend",`<small>${right?(x.checked?"✓ juste":"oubliée"):"✗ en trop"}</small>`)}});
+b.disabled=true;
+s.querySelector(".res").innerHTML=`${bad?"Incorrect : 0 point":pick===good?"Correct : 1 point":`Partiel : ${pick.length}/${good.length} point`}. Réponse : ${good.split("").join(", ")}<span>${why}</span>`;
+score()};
+quiz.appendChild(s)});
+score()}
+document.getElementById("reset").onclick=()=>{build();scrollTo(0,0)};
+build();
+</script>
+</body>
+</html>
